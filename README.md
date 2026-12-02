@@ -14,3 +14,22 @@
 `index.html`을 브라우저로 열면 됩니다. GitHub Pages(Settings → Pages → Branch: main)로 배포할 수도 있습니다.
 
 > 상성은 일반적인 경향이며 패치·숙련도에 따라 달라질 수 있습니다. Riot Games와 무관한 팬 사이트입니다.
+
+## 로그인 설정 (Google / 이메일)
+로그인하면 즐겨찾기와 밴픽 구성이 계정(Firebase)에 저장됩니다. 설정 전에는 로그인 없이 사이트만 동작합니다.
+
+1. [Firebase 콘솔](https://console.firebase.google.com)에서 프로젝트 생성
+2. **Authentication → 로그인 방법**에서 `Google`과 `이메일/비밀번호` 사용 설정
+3. **Authentication → 설정 → 승인된 도메인**에 Vercel 도메인 추가 (예: `leagueoflegend-xxxx.vercel.app`)
+4. **Firestore Database** 생성 후 **규칙**을 아래로 교체하고 게시
+   ```
+   rules_version = '2';
+   service cloud.firestore {
+     match /databases/{database}/documents {
+       match /users/{uid} {
+         allow read, write: if request.auth != null && request.auth.uid == uid;
+       }
+     }
+   }
+   ```
+5. **프로젝트 설정 → 내 앱 → 웹 앱 추가**에서 나오는 `firebaseConfig` 값을 `firebase-config.js`의 `window.FIREBASE_CONFIG`에 붙여넣고 푸시
