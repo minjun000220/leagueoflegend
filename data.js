@@ -36,3 +36,16 @@ const CHAMPS = {
   Yone:       { ko: "요네",       type: "결투가", counters: [["Renekton","초반 강한 라인 압박으로 요네 성장 억제"],["Malphite","방어력으로 치명타 딜 감소, 궁극기 이니시"],["Jax","E 반격으로 평타 무력화 후 기절"]] },
   Yorick:     { ko: "요릭",       type: "브루저", counters: [["Irelia","구울을 처치하며 Q 리셋으로 빠르게 진입"],["Riven","광역 피해로 구울과 처녀를 빠르게 정리"]] },
 };
+
+// 추천 계산용 속성: dmg = 주 피해 유형(AD/AP/MIX), front = 앞라인 가능, shred = 탱커 처리 특화
+const TRAITS = {
+  Aatrox:{dmg:"AD"}, Camille:{dmg:"AD"}, Chogath:{dmg:"AP",front:1}, Darius:{dmg:"AD"},
+  DrMundo:{dmg:"AD",front:1}, Fiora:{dmg:"AD",shred:1}, Gangplank:{dmg:"AD"}, Garen:{dmg:"AD"},
+  Gnar:{dmg:"AD",front:1}, Gwen:{dmg:"AP",shred:1}, Illaoi:{dmg:"AD"}, Irelia:{dmg:"AD"},
+  Jax:{dmg:"MIX"}, Jayce:{dmg:"AD"}, Kayle:{dmg:"MIX"}, Kennen:{dmg:"AP"},
+  KSante:{dmg:"AD",front:1}, Malphite:{dmg:"AP",front:1}, Mordekaiser:{dmg:"AP",shred:1}, Nasus:{dmg:"AD",front:1},
+  Ornn:{dmg:"MIX",front:1}, Quinn:{dmg:"AD"}, Renekton:{dmg:"AD"}, Riven:{dmg:"AD"},
+  Sett:{dmg:"AD",front:1}, Shen:{dmg:"MIX",front:1}, Sion:{dmg:"AD",front:1}, Teemo:{dmg:"AP"},
+  Tryndamere:{dmg:"AD"}, Urgot:{dmg:"AD"}, Vayne:{dmg:"AD",shred:1}, Volibear:{dmg:"MIX",front:1},
+  Yone:{dmg:"MIX"}, Yorick:{dmg:"AD"},
+};

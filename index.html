@@ -3,109 +3,462 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>탑 라인 상성표</title>
-<meta name="description" content="리그 오브 레전드 탑 라인 챔피언 상성 정리">
+<title>탑라인 연구소</title>
+<meta name="description" content="리그 오브 레전드 탑 라인 상성 정리와 팀 조합 기반 챔피언 추천">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
-:root{--bg:#0e1116;--panel:#171b22;--panel2:#1f242d;--line:#2b313c;--text:#e8eaee;--muted:#9aa3b2;--gold:#c8aa6e;--good:#3fb27f;--bad:#e05d5d}
+:root{
+  --bg:#080b10; --s1:#0f141b; --s2:#151b24; --s3:#1c2430;
+  --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.12);
+  --text:#eef1f6; --muted:#8b95a7; --dim:#5d6677;
+  --gold:#c8aa6e; --gold2:#f0e6d2; --hex:#0ac8b9;
+  --good:#3ccf91; --bad:#ff5d6c; --blue:#4a8cff; --red:#ff5d6c;
+  --r:14px;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.5}
-header{padding:28px 16px 8px;max-width:1100px;margin:0 auto}
-h1{margin:0;font-size:28px;color:var(--gold);letter-spacing:-.5px}
-header p{margin:6px 0 0;color:var(--muted);font-size:14px}
-main{max-width:1100px;margin:0 auto;padding:16px}
-.controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-input{flex:1 1 220px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:15px}
-.chip{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;font-size:14px}
-.chip.on{background:var(--gold);color:#111;border-color:var(--gold);font-weight:600}
-.layout{display:grid;grid-template-columns:1fr 1.1fr;gap:16px;align-items:start}
-@media(max-width:800px){.layout{grid-template-columns:1fr}}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;cursor:pointer;transition:.12s}
-.card:hover{border-color:var(--gold)}
-.card.sel{border-color:var(--gold);background:var(--panel2);box-shadow:0 0 0 1px var(--gold) inset}
-.card img,.ph{width:52px;height:52px;border-radius:8px;display:block;margin:0 auto 4px;background:var(--panel2)}
-.ph{display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--gold)}
-.card span{font-size:12.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.detail{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;position:sticky;top:12px}
-.dhead{display:flex;gap:14px;align-items:center;margin-bottom:14px}
-.dhead img,.dhead .ph{width:72px;height:72px;margin:0}
-.dhead h2{margin:0;font-size:22px}
-.tag{display:inline-block;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 8px;margin-top:4px}
-h3{font-size:15px;margin:16px 0 8px;display:flex;align-items:center;gap:6px}
-h3.bad{color:var(--bad)} h3.good{color:var(--good)}
-.mu{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:8px;background:var(--panel2);margin-bottom:6px;cursor:pointer;border-left:3px solid transparent}
-.mu.bad{border-left-color:var(--bad)} .mu.good{border-left-color:var(--good)}
-.mu img,.mu .ph{width:40px;height:40px;margin:0;flex:none}
-.mu b{display:block;font-size:14px}
-.mu small{color:var(--muted);font-size:13px}
-.empty{color:var(--muted);font-size:14px;padding:8px 0}
-footer{max-width:1100px;margin:0 auto;padding:16px;color:var(--muted);font-size:12px}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(1200px 600px at 80% -10%,rgba(200,170,110,.08),transparent 60%),radial-gradient(900px 500px at -10% 10%,rgba(10,200,185,.06),transparent 60%);background-attachment:fixed}
+button{font:inherit;color:inherit}
+img{display:block}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:rgba(8,11,16,.72);border-bottom:1px solid var(--line)}
+.nav-in{max-width:1180px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:16px;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.3px;font-size:17px}
+.brand i{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--gold),#7a5f2e);display:grid;place-items:center;font-style:normal;font-size:15px;color:#111}
+.brand small{color:var(--muted);font-weight:500;font-size:12px;margin-left:2px}
+.tabs{display:flex;background:var(--s1);border:1px solid var(--line);border-radius:999px;padding:4px}
+.tab{border:0;background:none;padding:7px 16px;border-radius:999px;cursor:pointer;font-size:14px;font-weight:600;color:var(--muted);transition:.15s}
+.tab.on{background:var(--gold2);color:#111}
+@media(max-width:520px){.brand small{display:none}.tab{padding:7px 12px}}
+
+main{max-width:1180px;margin:0 auto;padding:24px 16px 40px}
+.view{display:none}.view.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.panel{background:linear-gradient(180deg,var(--s1),rgba(15,20,27,.85));border:1px solid var(--line);border-radius:var(--r)}
+.eyebrow{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700}
+
+/* matchup view */
+.mlayout{display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start}
+@media(max-width:880px){.mlayout{grid-template-columns:1fr}}
+.side{padding:14px;position:sticky;top:76px;max-height:calc(100vh - 96px);display:flex;flex-direction:column}
+@media(max-width:880px){.side{position:static;max-height:none}}
+.search{position:relative;margin-bottom:10px}
+.search input{width:100%;padding:11px 12px 11px 36px;border-radius:10px;border:1px solid var(--line2);background:var(--s2);color:var(--text);font-size:14.5px;outline:none;transition:.15s}
+.search input:focus{border-color:var(--gold)}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);opacity:.5}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line2);background:transparent;padding:5px 11px;border-radius:999px;cursor:pointer;font-size:12.5px;color:var(--muted);transition:.15s}
+.chip:hover{color:var(--text)}
+.chip.on{background:var(--s3);color:var(--gold2);border-color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px;overflow:auto;padding:2px;scrollbar-width:thin}
+.cell{background:none;border:0;padding:4px 2px;cursor:pointer;border-radius:10px;text-align:center;transition:.12s}
+.cell:hover{background:var(--s2)}
+.cell .av{width:48px;height:48px;margin:0 auto 4px;border-radius:10px;border:2px solid transparent;transition:.12s}
+.cell.sel .av{border-color:var(--gold);box-shadow:0 0 0 3px rgba(200,170,110,.2)}
+.cell.dis{opacity:.25;pointer-events:none}
+.cell span{font-size:11.5px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell.sel span{color:var(--gold2);font-weight:600}
+
+.av{object-fit:cover;background:var(--s3);border-radius:10px;overflow:hidden}
+.ph{display:grid;place-items:center;font-weight:800;color:var(--gold);background:linear-gradient(135deg,var(--s3),var(--s2))}
+
+.hero{position:relative;overflow:hidden;border-radius:var(--r);border:1px solid var(--line);min-height:220px;display:flex;align-items:flex-end;padding:24px;background:var(--s1)}
+.hero .bgimg{position:absolute;inset:0;background-size:cover;background-position:center 20%;opacity:.55;transition:background-image .3s}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,11,16,.95) 0%,rgba(8,11,16,.6) 55%,rgba(8,11,16,.2) 100%),linear-gradient(0deg,rgba(8,11,16,.9),transparent 60%)}
+.hero-in{position:relative;z-index:1;display:flex;gap:18px;align-items:center}
+.hero .av{width:84px;height:84px;border-radius:16px;border:2px solid var(--gold);font-size:30px}
+.hero h1{margin:4px 0 6px;font-size:34px;letter-spacing:-.8px;line-height:1.1}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:12px;padding:3px 9px;border-radius:6px;background:rgba(255,255,255,.08);color:var(--gold2);border:1px solid var(--line2)}
+.stats{display:flex;gap:22px;margin-top:14px}
+.stat b{font-size:22px;display:block;line-height:1}
+.stat small{color:var(--muted);font-size:12px}
+.stat.bad b{color:var(--bad)} .stat.good b{color:var(--good)}
+
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+@media(max-width:640px){.cols{grid-template-columns:1fr}.hero h1{font-size:28px}}
+.col{padding:16px}
+.col h3{margin:0 0 12px;font-size:15px;display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%}
+.col.bad .dot{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+.col.good .dot{background:var(--good);box-shadow:0 0 10px var(--good)}
+.col h3 em{font-style:normal;color:var(--dim);font-weight:500;font-size:13px;margin-left:auto}
+.mu{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:10px;border-radius:10px;background:var(--s2);border:1px solid transparent;margin-bottom:6px;cursor:pointer;transition:.12s}
+.mu:hover{border-color:var(--line2);background:var(--s3)}
+.mu .av{width:42px;height:42px;flex:none;font-size:16px}
+.mu b{font-size:14px;display:block}
+.mu small{color:var(--muted);font-size:12.5px;line-height:1.45;display:block}
+.empty{color:var(--dim);font-size:13.5px;padding:14px;text-align:center;border:1px dashed var(--line2);border-radius:10px}
+
+/* draft view */
+.intro{margin:0 0 18px}
+.intro h2{margin:6px 0 4px;font-size:26px;letter-spacing:-.6px}
+.intro p{margin:0;color:var(--muted);font-size:14px}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){.teams{grid-template-columns:1fr}}
+.team{padding:16px;position:relative;overflow:hidden}
+.team::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px}
+.team.blue::before{background:var(--blue)} .team.red::before{background:var(--red)}
+.team h3{margin:0 0 12px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.team.blue h3 span{color:var(--blue)} .team.red h3 span{color:var(--red)}
+.linkbtn{border:0;background:none;color:var(--dim);font-size:12.5px;cursor:pointer}
+.linkbtn:hover{color:var(--text)}
+.slot{display:flex;align-items:center;gap:12px;width:100%;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--s2);margin-bottom:6px;cursor:pointer;text-align:left;transition:.12s}
+.slot:hover{border-color:var(--line2);background:var(--s3)}
+.slot .av,.slot .empty-av{width:40px;height:40px;flex:none;border-radius:9px}
+.empty-av{border:1.5px dashed var(--line2);display:grid;place-items:center;color:var(--dim);font-size:18px}
+.slot .role{font-size:11px;color:var(--dim);letter-spacing:.06em;font-weight:700;width:38px;flex:none}
+.slot .nm{flex:1;font-size:14px;font-weight:600}
+.slot .nm.ph-t{color:var(--dim);font-weight:500}
+.slot.me{border-color:rgba(200,170,110,.5);background:linear-gradient(90deg,rgba(200,170,110,.12),var(--s2))}
+.slot.me .role{color:var(--gold)}
+.slot.key{border-color:rgba(255,93,108,.4)}
+.slot.key .role{color:var(--red)}
+.x{border:0;background:none;color:var(--dim);cursor:pointer;padding:4px 6px;border-radius:6px;font-size:14px}
+.x:hover{background:rgba(255,255,255,.06);color:var(--text)}
+
+.result{margin-top:20px;padding:18px}
+.result-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.result-head h3{margin:4px 0 0;font-size:20px;letter-spacing:-.4px}
+.insights{display:flex;gap:6px;flex-wrap:wrap}
+.ins{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--s2);border:1px solid var(--line2);color:var(--muted)}
+.ins b{color:var(--text);font-weight:600}
+.recs{display:grid;gap:10px}
+.rec{display:grid;grid-template-columns:auto 56px 1fr auto;gap:14px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--s2);border:1px solid var(--line)}
+.rec.top1{background:linear-gradient(90deg,rgba(200,170,110,.14),var(--s2) 60%);border-color:rgba(200,170,110,.45)}
+.rank{font-size:20px;font-weight:800;color:var(--dim);width:22px;text-align:center}
+.rec.top1 .rank{color:var(--gold)}
+.rec .av{width:56px;height:56px;border-radius:12px;font-size:20px}
+.rec h4{margin:0 0 4px;font-size:16px;display:flex;align-items:center;gap:8px}
+.reasons{display:flex;flex-direction:column;gap:2px}
+.reasons span{font-size:12.5px;color:var(--muted)}
+.reasons span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:7px;vertical-align:middle;background:var(--dim)}
+.reasons .g::before{background:var(--good)} .reasons .b::before{background:var(--bad)}
+.score{text-align:right;min-width:86px}
+.score b{font-size:20px;display:block;line-height:1}
+.score small{font-size:11.5px;color:var(--muted)}
+.bar{height:4px;border-radius:4px;background:var(--s3);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--hex),var(--gold))}
+@media(max-width:560px){.rec{grid-template-columns:44px 1fr;}.rank{display:none}.rec .av{width:44px;height:44px}.score{grid-column:1/-1;text-align:left;display:flex;align-items:center;gap:10px}.score .bar{flex:1;margin:0}}
+.avoid{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.avoid h4{margin:0 0 8px;font-size:13px;color:var(--bad)}
+.avoid-list{display:flex;gap:8px;flex-wrap:wrap}
+.av-pill{display:flex;align-items:center;gap:8px;padding:5px 10px 5px 5px;border-radius:999px;background:rgba(255,93,108,.08);border:1px solid rgba(255,93,108,.25);font-size:12.5px}
+.av-pill .av{width:24px;height:24px;border-radius:50%;font-size:11px}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px}
+.modal.on{display:flex;animation:fade .15s}
+.sheet{width:min(640px,100%);max-height:min(640px,90vh);display:flex;flex-direction:column;padding:18px}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sheet-head h3{margin:0;font-size:17px}
+.sheet .grid{grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}
+.note{color:var(--dim);font-size:12px;margin-top:10px}
+
+footer{max-width:1180px;margin:0 auto;padding:8px 16px 32px;color:var(--dim);font-size:12px}
 </style>
 </head>
 <body>
-<header>
-  <h1>⚔️ 탑 라인 상성표</h1>
-  <p>챔피언을 선택하면 상대하기 어려운 챔피언과 쉬운 챔피언을 이유와 함께 보여줍니다.</p>
-</header>
+<nav class="nav"><div class="nav-in">
+  <div class="brand"><i>⚔</i>탑라인 연구소<small>Top Lane Matchups</small></div>
+  <div class="tabs">
+    <button class="tab on" data-view="matchup">상성표</button>
+    <button class="tab" data-view="draft">밴픽 추천</button>
+  </div>
+</div></nav>
+
 <main>
-  <div class="controls">
-    <input id="q" placeholder="챔피언 검색 (예: 다리우스, Darius)" autocomplete="off">
-    <div id="types" style="display:flex;gap:6px;flex-wrap:wrap"></div>
-  </div>
-  <div class="layout">
-    <div class="grid" id="grid"></div>
-    <div class="detail" id="detail"></div>
-  </div>
+  <!-- 상성표 -->
+  <section class="view on" id="v-matchup">
+    <div class="mlayout">
+      <aside class="panel side">
+        <label class="search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q" placeholder="챔피언 검색" autocomplete="off">
+        </label>
+        <div class="filters" id="types"></div>
+        <div class="grid" id="grid"></div>
+      </aside>
+      <div id="detail"></div>
+    </div>
+  </section>
+
+  <!-- 밴픽 추천 -->
+  <section class="view" id="v-draft">
+    <div class="intro">
+      <div class="eyebrow">Draft Assistant</div>
+      <h2>우리 팀 탑, 뭘 고를까?</h2>
+      <p>팀원과 상대 챔피언을 고르면 라인 상성과 팀 조합을 함께 따져 탑 챔피언을 추천합니다. 상대 탑이 가장 중요하게 반영돼요.</p>
+    </div>
+    <div class="teams">
+      <div class="panel team blue"><h3><span>● 우리 팀</span><button class="linkbtn" data-clear="ally">초기화</button></h3><div id="ally"></div></div>
+      <div class="panel team red"><h3><span>● 상대 팀</span><button class="linkbtn" data-clear="enemy">초기화</button></h3><div id="enemy"></div></div>
+    </div>
+    <div class="panel result" id="result"></div>
+  </section>
 </main>
-<footer>상성은 일반적인 라인전 경향을 정리한 것으로, 패치·룬·아이템·숙련도에 따라 달라질 수 있습니다. 이미지: Riot Data Dragon. 이 사이트는 Riot Games와 무관합니다.</footer>
+
+<div class="modal" id="modal">
+  <div class="panel sheet">
+    <div class="sheet-head"><h3 id="mtitle">챔피언 선택</h3><button class="x" id="mclose" aria-label="닫기">✕</button></div>
+    <label class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="mq" placeholder="챔피언 검색" autocomplete="off">
+    </label>
+    <div class="grid" id="mgrid"></div>
+    <div class="note" id="mnote"></div>
+  </div>
+</div>
+
+<footer>상성은 일반적인 라인전 경향을 정리한 것으로 패치·룬·아이템·숙련도에 따라 달라질 수 있습니다. 챔피언 이미지·정보: Riot Data Dragon. Riot Games와 무관한 팬 사이트입니다.</footer>
+
 <script src="data.js"></script>
 <script>
-const VER = "14.24.1";
-const img = id => `https://ddragon.leagueoflegends.com/cdn/${VER}/img/champion/${id}.png`;
-const icon = (id, cls="") => `<img src="${img(id)}" alt="${CHAMPS[id].ko}" loading="lazy" onerror="this.outerHTML='<div class=&quot;ph ${cls}&quot;>${CHAMPS[id].ko[0]}</div>'">`;
-
-// 역방향(강한 상대) 계산
+/* ---------- 기본 데이터 ---------- */
+let VER = "14.24.1";
+const DD = "https://ddragon.leagueoflegends.com";
 const STRONG = {};
 for (const id in CHAMPS) STRONG[id] = [];
 for (const [id, c] of Object.entries(CHAMPS))
   for (const [cid, why] of c.counters) if (STRONG[cid]) STRONG[cid].push([id, why]);
 
-const TYPES = ["전체", ...new Set(Object.values(CHAMPS).map(c => c.type))];
-let type = "전체", sel = location.hash.slice(1) in CHAMPS ? location.hash.slice(1) : "Darius";
+// 전체 챔피언 목록 (Data Dragon 로드 실패 시 탑 챔피언만)
+let ROSTER = {};
+for (const id in CHAMPS) ROSTER[id] = { ko: CHAMPS[id].ko, ap: TRAITS[id].dmg === "AP", tank: !!TRAITS[id].front };
 
-const ids = Object.keys(CHAMPS).sort((a,b) => CHAMPS[a].ko.localeCompare(CHAMPS[b].ko, "ko"));
+const $ = s => document.querySelector(s);
+const nameOf = id => (CHAMPS[id] || ROSTER[id] || {ko:id}).ko;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function av(id, cls = "av") {
+  return `<img class="${cls}" src="${DD}/cdn/${VER}/img/champion/${id}.png" alt="" loading="lazy" data-n="${esc(nameOf(id)[0])}" onerror="fb(this)">`;
+}
+function fb(el){ const d = document.createElement("div"); d.className = el.className + " ph"; d.textContent = el.dataset.n; el.replaceWith(d); }
+const store = { get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+                set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const DMG_LABEL = { AD: "물리 피해", AP: "마법 피해", MIX: "혼합 피해" };
+
+/* ---------- 탭 ---------- */
+function setView(v){
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.view === v));
+  document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
+  store.set("view", v);
+}
+document.querySelector(".tabs").onclick = e => { const v = e.target.dataset.view; if (v) setView(v); };
+
+/* ---------- 상성표 ---------- */
+const TYPES = ["전체", ...new Set(Object.values(CHAMPS).map(c => c.type))];
+let type = "전체";
+let sel = location.hash.slice(1) in CHAMPS ? location.hash.slice(1) : store.get("sel", "Darius");
+if (!(sel in CHAMPS)) sel = "Darius";
+const topIds = () => Object.keys(CHAMPS).sort((a, b) => CHAMPS[a].ko.localeCompare(CHAMPS[b].ko, "ko"));
 
 function renderTypes(){
-  document.getElementById("types").innerHTML = TYPES.map(t =>
-    `<button class="chip ${t===type?"on":""}" data-t="${t}">${t}</button>`).join("");
+  $("#types").innerHTML = TYPES.map(t => `<button class="chip ${t === type ? "on" : ""}" data-t="${t}">${t}</button>`).join("");
 }
 function renderGrid(){
-  const q = document.getElementById("q").value.trim().toLowerCase();
-  const list = ids.filter(id => (type==="전체"||CHAMPS[id].type===type) &&
+  const q = $("#q").value.trim().toLowerCase();
+  const list = topIds().filter(id => (type === "전체" || CHAMPS[id].type === type) &&
     (!q || CHAMPS[id].ko.includes(q) || id.toLowerCase().includes(q)));
-  document.getElementById("grid").innerHTML = list.length ? list.map(id =>
-    `<div class="card ${id===sel?"sel":""}" data-id="${id}">${icon(id)}<span>${CHAMPS[id].ko}</span></div>`).join("")
-    : `<p class="empty">검색 결과가 없습니다.</p>`;
+  $("#grid").innerHTML = list.length
+    ? list.map(id => `<button class="cell ${id === sel ? "sel" : ""}" data-pick="${id}">${av(id)}<span>${CHAMPS[id].ko}</span></button>`).join("")
+    : `<div class="empty" style="grid-column:1/-1">검색 결과가 없습니다</div>`;
 }
-function muList(arr, kind){
-  if (!arr.length) return `<p class="empty">등록된 상성 정보가 없습니다.</p>`;
-  return arr.map(([id, why]) => `<div class="mu ${kind}" data-id="${id}">${icon(id)}<div><b>${CHAMPS[id].ko}</b><small>${why}</small></div></div>`).join("");
+function muList(arr){
+  if (!arr.length) return `<div class="empty">등록된 상성 정보가 없습니다</div>`;
+  return arr.map(([id, why]) => `<button class="mu" data-pick="${id}">${av(id)}<div><b>${CHAMPS[id].ko}</b><small>${why}</small></div></button>`).join("");
 }
 function renderDetail(){
-  const c = CHAMPS[sel];
-  document.getElementById("detail").innerHTML = `
-    <div class="dhead">${icon(sel)}<div><h2>${c.ko}</h2><span class="tag">${c.type}</span></div></div>
-    <h3 class="bad">▼ 상대하기 어려운 챔피언 (카운터)</h3>${muList(c.counters,"bad")}
-    <h3 class="good">▲ 상대하기 쉬운 챔피언</h3>${muList(STRONG[sel],"good")}`;
+  const c = CHAMPS[sel], t = TRAITS[sel];
+  $("#detail").innerHTML = `
+    <div class="hero">
+      <div class="bgimg" style="background-image:url('${DD}/cdn/img/champion/splash/${sel}_0.jpg')"></div>
+      <div class="hero-in">
+        ${av(sel)}
+        <div>
+          <div class="eyebrow">Top Lane</div>
+          <h1>${c.ko}</h1>
+          <div class="tags"><span class="tag">${c.type}</span><span class="tag">${DMG_LABEL[t.dmg]}</span>${t.front ? '<span class="tag">앞라인</span>' : ""}${t.shred ? '<span class="tag">탱커 처리</span>' : ""}</div>
+          <div class="stats">
+            <div class="stat bad"><b>${c.counters.length}</b><small>카운터</small></div>
+            <div class="stat good"><b>${STRONG[sel].length}</b><small>유리한 상대</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="cols">
+      <div class="panel col bad"><h3><span class="dot"></span>상대하기 어려운 챔피언<em>${c.counters.length}</em></h3>${muList(c.counters)}</div>
+      <div class="panel col good"><h3><span class="dot"></span>상대하기 쉬운 챔피언<em>${STRONG[sel].length}</em></h3>${muList(STRONG[sel])}</div>
+    </div>`;
 }
-function select(id){ sel = id; history.replaceState(null,"","#"+id); renderGrid(); renderDetail();
-  if (innerWidth <= 800) document.getElementById("detail").scrollIntoView({behavior:"smooth"}); }
+function select(id){
+  sel = id; store.set("sel", id); history.replaceState(null, "", "#" + id);
+  renderGrid(); renderDetail();
+  if (innerWidth <= 880) $("#detail").scrollIntoView({ behavior: "smooth" });
+}
+$("#types").onclick = e => { const t = e.target.dataset.t; if (t) { type = t; renderTypes(); renderGrid(); } };
+$("#q").oninput = renderGrid;
+$("#v-matchup").addEventListener("click", e => { const el = e.target.closest("[data-pick]"); if (el) select(el.dataset.pick); });
 
-document.getElementById("types").onclick = e => { const t=e.target.dataset.t; if(t){type=t;renderTypes();renderGrid();} };
-document.getElementById("q").oninput = renderGrid;
-document.body.addEventListener("click", e => { const el=e.target.closest("[data-id]"); if(el) select(el.dataset.id); });
+/* ---------- 밴픽 추천 ---------- */
+const ALLY_ROLES = [["TOP","me"],["JGL"],["MID"],["ADC"],["SUP"]];
+const ENEMY_ROLES = [["TOP","key"],["JGL"],["MID"],["ADC"],["SUP"]];
+const ROLE_KO = { TOP: "탑", JGL: "정글", MID: "미드", ADC: "원딜", SUP: "서폿" };
+let draft = store.get("draft", { ally: {}, enemy: {} });
+let picking = null; // {side, role}
 
-renderTypes(); renderGrid(); renderDetail();
+function slotHTML(side, role, flag){
+  const id = draft[side][role];
+  if (side === "ally" && role === "TOP")
+    return `<div class="slot me" style="cursor:default"><span class="role">TOP</span><div class="empty-av" style="border-color:var(--gold);color:var(--gold)">★</div><span class="nm" style="color:var(--gold2)">나 — 추천받을 자리</span></div>`;
+  return `<button class="slot ${flag || ""}" data-slot="${side}:${role}">
+    <span class="role">${role}</span>
+    ${id ? av(id) : '<div class="empty-av">+</div>'}
+    <span class="nm ${id ? "" : "ph-t"}">${id ? nameOf(id) : ROLE_KO[role] + " 선택" + (flag === "key" ? " · 맞라이너" : "")}</span>
+    ${id ? `<span class="x" data-x="${side}:${role}" role="button" aria-label="지우기">✕</span>` : ""}
+  </button>`;
+}
+function renderTeams(){
+  $("#ally").innerHTML = ALLY_ROLES.map(([r, f]) => slotHTML("ally", r, f)).join("");
+  $("#enemy").innerHTML = ENEMY_ROLES.map(([r, f]) => slotHTML("enemy", r, f)).join("");
+}
+const picked = () => new Set([...Object.values(draft.ally), ...Object.values(draft.enemy)].filter(Boolean));
+
+function profile(id){
+  if (TRAITS[id]) return { ap: TRAITS[id].dmg === "AP", mix: TRAITS[id].dmg === "MIX", tank: !!TRAITS[id].front };
+  const r = ROSTER[id] || {}; return { ap: !!r.ap, mix: false, tank: !!r.tank };
+}
+function analyze(){
+  const allies = Object.values(draft.ally).filter(Boolean);
+  const enemies = Object.values(draft.enemy).filter(Boolean);
+  const a = allies.map(profile), e = enemies.map(profile);
+  return {
+    allies, enemies,
+    allyAP: a.filter(p => p.ap || p.mix).length, allyAD: a.filter(p => !p.ap).length,
+    allyTank: a.filter(p => p.tank).length, enemyTank: e.filter(p => p.tank).length,
+    enemyTop: draft.enemy.TOP || null,
+  };
+}
+function scoreChamp(id, A){
+  let s = 0; const rs = [];
+  const t = TRAITS[id], c = CHAMPS[id];
+  if (A.enemyTop) {
+    const lose = c.counters.find(([x]) => x === A.enemyTop);
+    const win = STRONG[id].find(([x]) => x === A.enemyTop);
+    if (win) { s += 4; rs.push(["g", `${nameOf(A.enemyTop)} 상대 유리 — ${win[1]}`]); }
+    else if (lose) { s -= 4; rs.push(["b", `${nameOf(A.enemyTop)}에게 카운터 — ${lose[1]}`]); }
+    else rs.push(["", `${nameOf(A.enemyTop)} 상대 무난한 구도`]);
+  } else {
+    const safe = (STRONG[id].length - c.counters.length) * 0.4;
+    s += safe;
+    if (c.counters.length <= 2) rs.push(["g", "상대 탑 미정 — 카운터가 적어 먼저 뽑기 좋음"]);
+  }
+  // 상대 다른 라인에 있는 탑 챔피언과의 상성(정글·미드 등으로 올 때) — 약하게 반영
+  for (const [role, eid] of Object.entries(draft.enemy)) {
+    if (!eid || role === "TOP" || !CHAMPS[eid]) continue;
+    if (STRONG[id].some(([x]) => x === eid)) { s += .5; }
+    if (c.counters.some(([x]) => x === eid)) { s -= .5; }
+  }
+  if (A.allies.length >= 2) {
+    if (A.allyAP === 0 && (t.dmg === "AP" || t.dmg === "MIX")) { s += t.dmg === "AP" ? 2 : 1; rs.push(["g", "우리 팀에 마법 피해가 없어 딜 균형을 맞춰줌"]); }
+    else if (A.allyAP === 0 && t.dmg === "AD") { s -= 1; rs.push(["b", "팀 피해가 AD로 쏠림 — 상대가 방어력만 올리기 쉬움"]); }
+    if (A.allyAD === 0 && t.dmg === "AD") { s += 1.5; rs.push(["g", "우리 팀에 물리 피해가 부족해 보완"]); }
+    if (A.allyTank === 0 && t.front) { s += 2; rs.push(["g", "우리 팀에 앞라인이 없어 탱킹 역할 가능"]); }
+  }
+  if (A.enemyTank >= 2 && t.shred) { s += 2; rs.push(["g", `상대 탱커 ${A.enemyTank}명 — 탱커 처리에 특화`]); }
+  return { id, s, rs };
+}
+function verdict(s){
+  if (s >= 4) return ["최고의 선택", "var(--gold)"];
+  if (s >= 2) return ["좋음", "var(--good)"];
+  if (s >= 0) return ["무난", "var(--muted)"];
+  return ["비추천", "var(--bad)"];
+}
+function renderResult(){
+  const A = analyze(), used = picked();
+  const all = Object.keys(CHAMPS).filter(id => !used.has(id)).map(id => scoreChamp(id, A))
+    .sort((x, y) => y.s - x.s || nameOf(x.id).localeCompare(nameOf(y.id), "ko"));
+  const top = all.slice(0, 5), worst = all.filter(r => r.s < 0).slice(-4).reverse();
+  const max = Math.max(6, ...all.map(r => r.s)), min = Math.min(-4, ...all.map(r => r.s));
+  const ins = [];
+  ins.push(`<span class="ins">상대 탑 <b>${A.enemyTop ? nameOf(A.enemyTop) : "미정"}</b></span>`);
+  if (A.allies.length) ins.push(`<span class="ins">우리 팀 AD <b>${A.allyAD}</b> · AP <b>${A.allyAP}</b></span>`, `<span class="ins">우리 팀 탱커 <b>${A.allyTank}</b></span>`);
+  if (A.enemies.length) ins.push(`<span class="ins">상대 탱커 <b>${A.enemyTank}</b></span>`);
+  $("#result").innerHTML = `
+    <div class="result-head">
+      <div><div class="eyebrow">Recommendation</div><h3>${A.enemyTop || A.allies.length ? "지금 조합에 맞는 탑 챔피언" : "상대 탑이 정해지지 않았다면 — 무난한 선픽"}</h3></div>
+      <div class="insights">${ins.join("")}</div>
+    </div>
+    <div class="recs">${top.map((r, i) => {
+      const [label, col] = verdict(r.s), pct = Math.round((r.s - min) / (max - min) * 100);
+      return `<div class="rec ${i === 0 ? "top1" : ""}">
+        <div class="rank">${i + 1}</div>${av(r.id)}
+        <div><h4>${nameOf(r.id)} <span class="tag">${CHAMPS[r.id].type}</span></h4>
+          <div class="reasons">${(r.rs.length ? r.rs : [["", "특별한 상성 요소 없음"]]).map(([k, t]) => `<span class="${k}">${t}</span>`).join("")}</div></div>
+        <div class="score"><b style="color:${col}">${label}</b><small>점수 ${r.s > 0 ? "+" : ""}${+r.s.toFixed(1)}</small><div class="bar"><i style="width:${pct}%"></i></div></div>
+      </div>`; }).join("")}</div>
+    ${worst.length ? `<div class="avoid"><h4>피해야 할 픽</h4><div class="avoid-list">${worst.map(r =>
+      `<span class="av-pill">${av(r.id)}${nameOf(r.id)}</span>`).join("")}</div></div>` : ""}`;
+}
+function saveDraft(){ store.set("draft", draft); renderTeams(); renderResult(); }
+
+$("#v-draft").addEventListener("click", e => {
+  const x = e.target.closest("[data-x]");
+  if (x) { const [s, r] = x.dataset.x.split(":"); delete draft[s][r]; e.stopPropagation(); return saveDraft(); }
+  const c = e.target.closest("[data-clear]");
+  if (c) { draft[c.dataset.clear] = {}; return saveDraft(); }
+  const sl = e.target.closest("[data-slot]");
+  if (sl) { const [side, role] = sl.dataset.slot.split(":"); openPicker(side, role); }
+});
+
+/* ---------- 챔피언 선택 모달 ---------- */
+function openPicker(side, role){
+  picking = { side, role };
+  $("#mtitle").textContent = `${side === "ally" ? "우리 팀" : "상대 팀"} ${ROLE_KO[role]} 선택`;
+  $("#mq").value = ""; renderPicker();
+  $("#mnote").textContent = Object.keys(ROSTER).length > Object.keys(CHAMPS).length ? "" : "전체 챔피언 목록을 불러오지 못해 탑 챔피언만 표시합니다.";
+  $("#modal").classList.add("on"); setTimeout(() => $("#mq").focus(), 50);
+}
+function closePicker(){ $("#modal").classList.remove("on"); picking = null; }
+function renderPicker(){
+  const q = $("#mq").value.trim().toLowerCase(), used = picked(), cur = draft[picking.side][picking.role];
+  let ids = Object.keys(ROSTER).filter(id => !q || ROSTER[id].ko.includes(q) || id.toLowerCase().includes(q));
+  // 탑 슬롯이면 탑 챔피언을 먼저
+  const isTop = picking.role === "TOP";
+  ids.sort((a, b) => (isTop ? (b in CHAMPS) - (a in CHAMPS) : 0) || ROSTER[a].ko.localeCompare(ROSTER[b].ko, "ko"));
+  $("#mgrid").innerHTML = ids.length ? ids.map(id =>
+    `<button class="cell ${id === cur ? "sel" : ""} ${used.has(id) && id !== cur ? "dis" : ""}" data-choose="${id}">${av(id)}<span>${ROSTER[id].ko}</span></button>`).join("")
+    : `<div class="empty" style="grid-column:1/-1">검색 결과가 없습니다</div>`;
+}
+$("#mq").oninput = renderPicker;
+$("#mclose").onclick = closePicker;
+$("#modal").onclick = e => {
+  if (e.target.id === "modal") return closePicker();
+  const b = e.target.closest("[data-choose]");
+  if (b && picking) { draft[picking.side][picking.role] = b.dataset.choose; closePicker(); saveDraft(); }
+};
+document.addEventListener("keydown", e => { if (e.key === "Escape") closePicker(); });
+
+/* ---------- 초기화 ---------- */
+function renderAll(){ renderTypes(); renderGrid(); renderDetail(); renderTeams(); renderResult(); }
+if (location.hash.slice(1) in CHAMPS) setView("matchup"); else setView(store.get("view", "matchup"));
+renderAll();
+
+// Data Dragon에서 최신 버전·전체 챔피언 목록 불러오기
+(async () => {
+  try {
+    const vers = await fetch(`${DD}/api/versions.json`).then(r => r.json());
+    const v = vers[0];
+    const data = await fetch(`${DD}/cdn/${v}/data/ko_KR/champion.json`).then(r => r.json());
+    const R = {};
+    for (const c of Object.values(data.data))
+      R[c.id] = { ko: c.name, ap: c.info.magic > c.info.attack, tank: c.tags.includes("Tank") };
+    for (const id in CHAMPS) R[id] = { ...(R[id] || {}), ko: CHAMPS[id].ko };
+    ROSTER = R; VER = v; renderAll();
+  } catch (e) { /* 오프라인이면 탑 챔피언 목록만 사용 */ }
+})();
 </script>
 </body>
 </html>
