@@ -149,6 +149,34 @@ main{max-width:1180px;margin:0 auto;padding:24px 16px 40px}
 .av-pill{display:flex;align-items:center;gap:8px;padding:5px 10px 5px 5px;border-radius:999px;background:rgba(255,93,108,.08);border:1px solid rgba(255,93,108,.25);font-size:12.5px}
 .av-pill .av{width:24px;height:24px;border-radius:50%;font-size:11px}
 
+/* pips & comp */
+.pips{display:flex;gap:14px;margin-top:12px;flex-wrap:wrap}
+.pip small{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}
+.pipbar{display:inline-flex;gap:3px;vertical-align:middle}
+.pipbar i{width:14px;height:5px;border-radius:2px;background:rgba(255,255,255,.12)}
+.pipbar i.on{background:var(--gold)}
+.roles{display:inline-flex;gap:10px;margin-left:4px;flex-wrap:wrap}
+.roles>span{font-size:11px;color:var(--muted);font-weight:500;display:inline-flex;align-items:center;gap:4px}
+.roles .pipbar i{width:8px;height:4px}
+.comp{background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:20px}
+.comp.empty{color:var(--muted);font-size:13.5px;text-align:center;border-style:dashed}
+.comp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap}
+.legend{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:6px;border-radius:2px;background:var(--hex);display:inline-block}
+.legend i.a{background:rgba(200,170,110,.55);margin-left:6px}
+.meters{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+@media(max-width:760px){.meters{grid-template-columns:repeat(2,1fr)}}
+.mh{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px;gap:6px}
+.mh span{color:var(--muted)} .mh b{font-weight:600;white-space:nowrap}
+.meter.ok b{color:var(--good)} .meter.mid b{color:var(--gold)} .meter.low b{color:var(--bad)}
+.mbar{position:relative;height:6px;border-radius:4px;background:var(--s3);overflow:hidden}
+.mbar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--hex)}
+.mbar i.after{background:rgba(200,170,110,.55)}
+.mbar.split{background:#7b6cff} .mbar.split i{background:#ff8a4c}
+.needs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px}
+.needs span{color:var(--muted);margin-right:4px}
+.needs em{font-style:normal;padding:3px 10px;border-radius:999px;background:rgba(74,140,255,.12);border:1px solid rgba(74,140,255,.35);color:#cfe0ff}
+
 /* modal */
 .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px}
 .modal.on{display:flex;animation:fade .15s}
@@ -191,7 +219,7 @@ footer{max-width:1180px;margin:0 auto;padding:8px 16px 32px;color:var(--dim);fon
     <div class="intro">
       <div class="eyebrow">Draft Assistant</div>
       <h2>우리 팀 탑, 뭘 고를까?</h2>
-      <p>팀원과 상대 챔피언을 고르면 라인 상성과 팀 조합을 함께 따져 탑 챔피언을 추천합니다. 상대 탑이 가장 중요하게 반영돼요.</p>
+      <p>팀원과 상대 챔피언을 고르면 라인 상성에 더해 우리 팀에 부족한 이니시·탱킹·사이드·CC·딜 비율을 따져 탑 챔피언을 추천합니다.</p>
     </div>
     <div class="teams">
       <div class="panel team blue"><h3><span>● 우리 팀</span><button class="linkbtn" data-clear="ally">초기화</button></h3><div id="ally"></div></div>
@@ -227,7 +255,7 @@ for (const [id, c] of Object.entries(CHAMPS))
 
 // 전체 챔피언 목록 (Data Dragon 로드 실패 시 탑 챔피언만)
 let ROSTER = {};
-for (const id in CHAMPS) ROSTER[id] = { ko: CHAMPS[id].ko, ap: TRAITS[id].dmg === "AP", tank: !!TRAITS[id].front };
+for (const id in CHAMPS) ROSTER[id] = { ko: CHAMPS[id].ko };
 
 const $ = s => document.querySelector(s);
 const nameOf = id => (CHAMPS[id] || ROSTER[id] || {ko:id}).ko;
@@ -238,7 +266,7 @@ function av(id, cls = "av") {
 function fb(el){ const d = document.createElement("div"); d.className = el.className + " ph"; d.textContent = el.dataset.n; el.replaceWith(d); }
 const store = { get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
                 set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-const DMG_LABEL = { AD: "물리 피해", AP: "마법 피해", MIX: "혼합 피해" };
+const DMG_LABEL = { A: "물리 피해", P: "마법 피해", M: "혼합 피해" };
 
 /* ---------- 탭 ---------- */
 function setView(v){
@@ -271,7 +299,7 @@ function muList(arr){
   return arr.map(([id, why]) => `<button class="mu" data-pick="${id}">${av(id)}<div><b>${CHAMPS[id].ko}</b><small>${why}</small></div></button>`).join("");
 }
 function renderDetail(){
-  const c = CHAMPS[sel], t = TRAITS[sel];
+  const c = CHAMPS[sel], t = PROFILE[sel];
   $("#detail").innerHTML = `
     <div class="hero">
       <div class="bgimg" style="background-image:url('${DD}/cdn/img/champion/splash/${sel}_0.jpg')"></div>
@@ -280,7 +308,8 @@ function renderDetail(){
         <div>
           <div class="eyebrow">Top Lane</div>
           <h1>${c.ko}</h1>
-          <div class="tags"><span class="tag">${c.type}</span><span class="tag">${DMG_LABEL[t.dmg]}</span>${t.front ? '<span class="tag">앞라인</span>' : ""}${t.shred ? '<span class="tag">탱커 처리</span>' : ""}</div>
+          <div class="tags"><span class="tag">${c.type}</span><span class="tag">${DMG_LABEL[t.d]}</span>${SHRED.has(sel) ? '<span class="tag">탱커 처리</span>' : ""}</div>
+          <div class="pips">${DIMS.map(([k, n]) => `<div class="pip"><small>${n}</small>${pipHTML(t[k])}</div>`).join("")}</div>
           <div class="stats">
             <div class="stat bad"><b>${c.counters.length}</b><small>카운터</small></div>
             <div class="stat good"><b>${STRONG[sel].length}</b><small>유리한 상대</small></div>
@@ -326,24 +355,49 @@ function renderTeams(){
 }
 const picked = () => new Set([...Object.values(draft.ally), ...Object.values(draft.enemy)].filter(Boolean));
 
+const DIMS = [["e", "이니시"], ["f", "탱킹"], ["s", "사이드"], ["c", "CC"]];
+const pipHTML = v => `<span class="pipbar">${[1,2,3].map(i => `<i class="${i <= v ? "on" : ""}"></i>`).join("")}</span>`;
 function profile(id){
-  if (TRAITS[id]) return { ap: TRAITS[id].dmg === "AP", mix: TRAITS[id].dmg === "MIX", tank: !!TRAITS[id].front };
-  const r = ROSTER[id] || {}; return { ap: !!r.ap, mix: false, tank: !!r.tank };
+  if (PROFILE[id]) return PROFILE[id];
+  // 프로필이 없는 신규 챔피언: Data Dragon 태그로 추정
+  const r = ROSTER[id] || {}, t = r.tags || [];
+  return { e: t.includes("Tank") ? 2 : 0, f: t.includes("Tank") ? 3 : t.includes("Fighter") ? 1 : 0, s: 0,
+           c: t.includes("Tank") || t.includes("Support") ? 2 : 1, d: r.ap ? "P" : "A" };
+}
+const apW = p => p.d === "P" ? 1 : p.d === "M" ? .5 : 0;
+
+// 5인 팀 기준 목표치 (탑 포함)
+const GOAL = { e: 4, f: 5, c: 9 };
+// 서폿은 딜 비중이 낮으므로 피해 유형 계산 가중치를 낮춤
+const DMG_W = { SUP: .3 };
+function teamStats(entries){
+  const ps = entries.map(([, id]) => profile(id)), ws = entries.map(([r]) => DMG_W[r] ?? 1), sum = k => ps.reduce((a, p) => a + p[k], 0), max = k => Math.max(0, ...ps.map(p => p[k]));
+  return { n: ps.length, e: sum("e"), f: sum("f"), c: sum("c"), eMax: max("e"), fMax: max("f"), sMax: max("s"),
+           ap: ps.length ? ps.reduce((a, p, i) => a + apW(p) * ws[i], 0) / ws.reduce((a, w) => a + w, 0) : .5, tanks: ps.filter(p => p.f >= 3).length };
 }
 function analyze(){
-  const allies = Object.values(draft.ally).filter(Boolean);
-  const enemies = Object.values(draft.enemy).filter(Boolean);
-  const a = allies.map(profile), e = enemies.map(profile);
-  return {
-    allies, enemies,
-    allyAP: a.filter(p => p.ap || p.mix).length, allyAD: a.filter(p => !p.ap).length,
-    allyTank: a.filter(p => p.tank).length, enemyTank: e.filter(p => p.tank).length,
-    enemyTop: draft.enemy.TOP || null,
-  };
+  const al = Object.entries(draft.ally).filter(([r, v]) => v && r !== "TOP");
+  const en = Object.entries(draft.enemy).filter(([, v]) => v);
+  return { allies: al.map(([, v]) => v), enemies: en.map(([, v]) => v), T: teamStats(al), E: teamStats(en), enemyTop: draft.enemy.TOP || null };
+}
+// 우리 팀에 지금 부족한 것
+function needs(A){
+  const T = A.T, out = [];
+  if (!T.n) return out;
+  if (T.eMax < 3) out.push(["e", "확실한 이니시"]);
+  else if (T.e < GOAL.e - 1) out.push(["e", "추가 이니시"]);
+  if (T.fMax < 3) out.push(["f", "메인 탱커"]);
+  else if (T.f < GOAL.f - 2) out.push(["f", "보조 앞라인"]);
+  if (T.sMax < 2) out.push(["s", "사이드 운영"]);
+  if (T.n >= 2 && T.ap < .25) out.push(["d", "마법 피해"]);
+  if (T.n >= 2 && T.ap > .75) out.push(["d", "물리 피해"]);
+  if (T.c < GOAL.c - 4) out.push(["c", "CC"]);
+  return out;
 }
 function scoreChamp(id, A){
   let s = 0; const rs = [];
-  const t = TRAITS[id], c = CHAMPS[id];
+  const c = CHAMPS[id], p = profile(id), T = A.T;
+  // 1) 라인 상성
   if (A.enemyTop) {
     const lose = c.counters.find(([x]) => x === A.enemyTop);
     const win = STRONG[id].find(([x]) => x === A.enemyTop);
@@ -351,51 +405,97 @@ function scoreChamp(id, A){
     else if (lose) { s -= 4; rs.push(["b", `${nameOf(A.enemyTop)}에게 카운터 — ${lose[1]}`]); }
     else rs.push(["", `${nameOf(A.enemyTop)} 상대 무난한 구도`]);
   } else {
-    const safe = (STRONG[id].length - c.counters.length) * 0.4;
-    s += safe;
+    s += (STRONG[id].length - c.counters.length) * 0.3;
     if (c.counters.length <= 2) rs.push(["g", "상대 탑 미정 — 카운터가 적어 먼저 뽑기 좋음"]);
   }
-  // 상대 다른 라인에 있는 탑 챔피언과의 상성(정글·미드 등으로 올 때) — 약하게 반영
   for (const [role, eid] of Object.entries(draft.enemy)) {
     if (!eid || role === "TOP" || !CHAMPS[eid]) continue;
-    if (STRONG[id].some(([x]) => x === eid)) { s += .5; }
-    if (c.counters.some(([x]) => x === eid)) { s -= .5; }
+    if (STRONG[id].some(([x]) => x === eid)) s += .5;
+    if (c.counters.some(([x]) => x === eid)) s -= .5;
   }
-  if (A.allies.length >= 2) {
-    if (A.allyAP === 0 && (t.dmg === "AP" || t.dmg === "MIX")) { s += t.dmg === "AP" ? 2 : 1; rs.push(["g", "우리 팀에 마법 피해가 없어 딜 균형을 맞춰줌"]); }
-    else if (A.allyAP === 0 && t.dmg === "AD") { s -= 1; rs.push(["b", "팀 피해가 AD로 쏠림 — 상대가 방어력만 올리기 쉬움"]); }
-    if (A.allyAD === 0 && t.dmg === "AD") { s += 1.5; rs.push(["g", "우리 팀에 물리 피해가 부족해 보완"]); }
-    if (A.allyTank === 0 && t.front) { s += 2; rs.push(["g", "우리 팀에 앞라인이 없어 탱킹 역할 가능"]); }
+  // 2) 우리 팀 조합 보완 (팀원이 많이 정해질수록 비중 증가)
+  if (T.n) {
+    const w = .5 + T.n / 8, before = s;
+    let comp = 0;
+    // 이니시
+    if (T.eMax < 3 && p.e >= 3) { comp += 2; rs.push(["g", "팀에 확실한 이니시가 없음 — 한타를 여는 역할"]); }
+    else comp += Math.min(Math.max(0, GOAL.e - T.e), p.e) * .6;
+    // 탱킹
+    if (T.fMax < 3 && p.f >= 3) { comp += 2; rs.push(["g", "팀에 메인 탱커가 없음 — 앞라인을 맡음"]); }
+    else if (T.fMax < 3 && p.f === 2) { comp += 1; rs.push(["g", "팀에 탱커가 없음 — 준탱커로 앞라인 보조"]); }
+    else comp += Math.min(Math.max(0, GOAL.f - T.f), p.f) * .4;
+    if (T.f <= 1 && p.f === 0) { comp -= 1.5; rs.push(["b", "앞라인이 전혀 없는 조합이 됨"]); }
+    // 사이드
+    if (T.sMax < 2 && p.s >= 3) { comp += 1.5; rs.push(["g", "사이드 운영 담당 — 팀이 한타 쪽에 집중 가능"]); }
+    else if (T.sMax >= 3 && p.s >= 3 && p.f < 2 && p.e < 2) { comp -= .8; rs.push(["b", "사이드 담당 중복 — 한타 기여도가 낮음"]); }
+    // CC
+    comp += Math.min(Math.max(0, GOAL.c - T.c), p.c) * .3;
+    if (T.c < GOAL.c - 4 && p.c >= 3) rs.push(["g", "부족한 CC를 채워줌"]);
+    // 피해 유형
+    if (T.n >= 2) {
+      const ap = apW(p);
+      if (T.ap < .25) { comp += ap === 1 ? 2 : ap ? 1 : -1.2; rs.push(ap ? ["g", "팀 피해가 AD 위주 — 마법 피해로 균형"] : ["b", "팀 피해가 AD에 쏠림 — 상대가 방어력만 올리면 됨"]); }
+      else if (T.ap > .75) { comp += ap === 0 ? 2 : ap < 1 ? 1 : -1.2; rs.push(ap < 1 ? ["g", "팀 피해가 AP 위주 — 물리 피해로 균형"] : ["b", "팀 피해가 AP에 쏠림 — 상대가 마법 저항력만 올리면 됨"]); }
+    }
+    s += comp * w;
   }
-  if (A.enemyTank >= 2 && t.shred) { s += 2; rs.push(["g", `상대 탱커 ${A.enemyTank}명 — 탱커 처리에 특화`]); }
+  // 3) 상대 조합 대응
+  if (A.E.tanks >= 2 && SHRED.has(id)) { s += 2; rs.push(["g", `상대 탱커 ${A.E.tanks}명 — 탱커 처리에 특화`]); }
+  if (A.E.n >= 3 && A.E.ap < .2 && id === "Malphite") { s += 1; rs.push(["g", "상대가 AD 위주 — 방어력 스택 효율 극대화"]); }
+  if (A.E.n >= 3 && A.E.e >= 9 && p.e >= 2 && p.f >= 2) { s += .5; rs.push(["", "상대 돌진 조합에 맞받아칠 수 있음"]); }
   return { id, s, rs };
 }
 function verdict(s){
-  if (s >= 4) return ["최고의 선택", "var(--gold)"];
-  if (s >= 2) return ["좋음", "var(--good)"];
+  if (s >= 5) return ["최고의 선택", "var(--gold)"];
+  if (s >= 2.5) return ["좋음", "var(--good)"];
   if (s >= 0) return ["무난", "var(--muted)"];
   return ["비추천", "var(--bad)"];
+}
+function meter(label, val, goal, after, core = true){
+  const pct = Math.min(100, val / goal * 100), pa = Math.min(100, after / goal * 100);
+  const st = val >= goal && core ? "ok" : val >= goal * .6 ? "mid" : "low";
+  const txt = st === "ok" ? "충분" : val >= goal && !core ? `핵심 담당 없음` : st === "mid" ? "보통" : "부족";
+  return `<div class="meter ${st}"><div class="mh"><span>${label}</span><b>${txt}</b></div>
+    <div class="mbar"><i class="after" style="width:${pa}%"></i><i style="width:${pct}%"></i></div></div>`;
+}
+function renderComp(A, best){
+  const T = A.T, bp = best ? profile(best) : null, nd = needs(A);
+  if (!T.n) return `<div class="comp empty">우리 팀원을 고르면 이니시·탱킹·사이드·CC·딜 비율을 분석해서 탑이 채워야 할 역할을 알려드려요.</div>`;
+  const apPct = Math.round(T.ap * 100);
+  return `<div class="comp">
+    <div class="comp-head"><span class="eyebrow" style="color:var(--blue)">우리 팀 조합 분석</span>
+      ${best ? `<span class="legend"><i></i>현재 <i class="a"></i>${nameOf(best)} 추가 시</span>` : ""}</div>
+    <div class="meters">
+      ${meter("이니시", T.e, GOAL.e, T.e + (bp ? bp.e : 0), T.eMax >= 3)}
+      ${meter("탱킹", T.f, GOAL.f, T.f + (bp ? bp.f : 0), T.fMax >= 3)}
+      ${meter("CC", T.c, GOAL.c, T.c + (bp ? bp.c : 0))}
+      <div class="meter ${T.sMax >= 2 ? "ok" : "low"}"><div class="mh"><span>사이드</span><b>${T.sMax >= 3 ? "있음" : T.sMax >= 2 ? "보통" : "없음"}</b></div>
+        <div class="mbar"><i class="after" style="width:${Math.max(T.sMax, bp ? bp.s : 0) / 3 * 100}%"></i><i style="width:${T.sMax / 3 * 100}%"></i></div></div>
+      <div class="meter dmg"><div class="mh"><span>딜 비율</span><b>AD ${100 - apPct} : AP ${apPct}</b></div>
+        <div class="mbar split"><i style="width:${100 - apPct}%"></i></div></div>
+    </div>
+    <div class="needs">${nd.length ? `<span>탑에게 필요한 역할</span>${nd.map(([, t]) => `<em>${t}</em>`).join("")}` : `<span>조합 밸런스가 좋아요 — 라인 상성 위주로 고르세요</span>`}</div>
+  </div>`;
 }
 function renderResult(){
   const A = analyze(), used = picked();
   const all = Object.keys(CHAMPS).filter(id => !used.has(id)).map(id => scoreChamp(id, A))
     .sort((x, y) => y.s - x.s || nameOf(x.id).localeCompare(nameOf(y.id), "ko"));
   const top = all.slice(0, 5), worst = all.filter(r => r.s < 0).slice(-4).reverse();
-  const max = Math.max(6, ...all.map(r => r.s)), min = Math.min(-4, ...all.map(r => r.s));
-  const ins = [];
-  ins.push(`<span class="ins">상대 탑 <b>${A.enemyTop ? nameOf(A.enemyTop) : "미정"}</b></span>`);
-  if (A.allies.length) ins.push(`<span class="ins">우리 팀 AD <b>${A.allyAD}</b> · AP <b>${A.allyAP}</b></span>`, `<span class="ins">우리 팀 탱커 <b>${A.allyTank}</b></span>`);
-  if (A.enemies.length) ins.push(`<span class="ins">상대 탱커 <b>${A.enemyTank}</b></span>`);
+  const max = Math.max(7, ...all.map(r => r.s)), min = Math.min(-4, ...all.map(r => r.s));
+  const ins = [`<span class="ins">상대 탑 <b>${A.enemyTop ? nameOf(A.enemyTop) : "미정"}</b></span>`];
+  if (A.enemies.length) ins.push(`<span class="ins">상대 탱커 <b>${A.E.tanks}</b></span>`, `<span class="ins">상대 딜 <b>AD ${Math.round((1 - A.E.ap) * 100)} : AP ${Math.round(A.E.ap * 100)}</b></span>`);
   $("#result").innerHTML = `
+    ${renderComp(A, top[0] && top[0].id)}
     <div class="result-head">
       <div><div class="eyebrow">Recommendation</div><h3>${A.enemyTop || A.allies.length ? "지금 조합에 맞는 탑 챔피언" : "상대 탑이 정해지지 않았다면 — 무난한 선픽"}</h3></div>
       <div class="insights">${ins.join("")}</div>
     </div>
     <div class="recs">${top.map((r, i) => {
-      const [label, col] = verdict(r.s), pct = Math.round((r.s - min) / (max - min) * 100);
+      const [label, col] = verdict(r.s), pct = Math.round((r.s - min) / (max - min) * 100), p = profile(r.id);
       return `<div class="rec ${i === 0 ? "top1" : ""}">
         <div class="rank">${i + 1}</div>${av(r.id)}
-        <div><h4>${nameOf(r.id)} <span class="tag">${CHAMPS[r.id].type}</span></h4>
+        <div><h4>${nameOf(r.id)} <span class="roles">${DIMS.map(([k, n]) => `<span title="${n} ${p[k]}/3">${n}${pipHTML(p[k])}</span>`).join("")}</span></h4>
           <div class="reasons">${(r.rs.length ? r.rs : [["", "특별한 상성 요소 없음"]]).map(([k, t]) => `<span class="${k}">${t}</span>`).join("")}</div></div>
         <div class="score"><b style="color:${col}">${label}</b><small>점수 ${r.s > 0 ? "+" : ""}${+r.s.toFixed(1)}</small><div class="bar"><i style="width:${pct}%"></i></div></div>
       </div>`; }).join("")}</div>
@@ -454,7 +554,7 @@ renderAll();
     const data = await fetch(`${DD}/cdn/${v}/data/ko_KR/champion.json`).then(r => r.json());
     const R = {};
     for (const c of Object.values(data.data))
-      R[c.id] = { ko: c.name, ap: c.info.magic > c.info.attack, tank: c.tags.includes("Tank") };
+      R[c.id] = { ko: c.name, ap: c.info.magic > c.info.attack, tags: c.tags };
     for (const id in CHAMPS) R[id] = { ...(R[id] || {}), ko: CHAMPS[id].ko };
     ROSTER = R; VER = v; renderAll();
   } catch (e) { /* 오프라인이면 탑 챔피언 목록만 사용 */ }

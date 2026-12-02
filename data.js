@@ -37,15 +37,34 @@ const CHAMPS = {
   Yorick:     { ko: "요릭",       type: "브루저", counters: [["Irelia","구울을 처치하며 Q 리셋으로 빠르게 진입"],["Riven","광역 피해로 구울과 처녀를 빠르게 정리"]] },
 };
 
-// 추천 계산용 속성: dmg = 주 피해 유형(AD/AP/MIX), front = 앞라인 가능, shred = 탱커 처리 특화
-const TRAITS = {
-  Aatrox:{dmg:"AD"}, Camille:{dmg:"AD"}, Chogath:{dmg:"AP",front:1}, Darius:{dmg:"AD"},
-  DrMundo:{dmg:"AD",front:1}, Fiora:{dmg:"AD",shred:1}, Gangplank:{dmg:"AD"}, Garen:{dmg:"AD"},
-  Gnar:{dmg:"AD",front:1}, Gwen:{dmg:"AP",shred:1}, Illaoi:{dmg:"AD"}, Irelia:{dmg:"AD"},
-  Jax:{dmg:"MIX"}, Jayce:{dmg:"AD"}, Kayle:{dmg:"MIX"}, Kennen:{dmg:"AP"},
-  KSante:{dmg:"AD",front:1}, Malphite:{dmg:"AP",front:1}, Mordekaiser:{dmg:"AP",shred:1}, Nasus:{dmg:"AD",front:1},
-  Ornn:{dmg:"MIX",front:1}, Quinn:{dmg:"AD"}, Renekton:{dmg:"AD"}, Riven:{dmg:"AD"},
-  Sett:{dmg:"AD",front:1}, Shen:{dmg:"MIX",front:1}, Sion:{dmg:"AD",front:1}, Teemo:{dmg:"AP"},
-  Tryndamere:{dmg:"AD"}, Urgot:{dmg:"AD"}, Vayne:{dmg:"AD",shred:1}, Volibear:{dmg:"MIX",front:1},
-  Yone:{dmg:"MIX"}, Yorick:{dmg:"AD"},
-};
+// 팀 조합 계산용 챔피언 프로필 (전 챔피언)
+// 형식: 이름 e f s c d — e=이니시(0~3) f=탱킹/앞라인(0~3) s=사이드 운영(0~3) c=CC(0~3) d=주 피해(A=물리, P=마법, M=혼합)
+const PROFILE_RAW = `
+Aatrox 1112A Ahri 1012P Akali 1021P Akshan 0020A Alistar 3303P Ambessa 2121A Amumu 3303P Anivia 0002P
+Annie 2003P Aphelios 0001A Ashe 2002A AurelionSol 0001P Aurora 1012P Azir 2002P Bard 2002P Belveth 0121A
+Blitzcrank 2102P Brand 0001P Braum 1302P Briar 2101A Caitlyn 0011A Camille 2032A Cassiopeia 0002P Chogath 1303P
+Corki 0000M Darius 1221A Diana 3102P Draven 0001A DrMundo 0321A Ekko 1012P Elise 1001P Evelynn 0001P
+Ezreal 0000M Fiddlesticks 3002P Fiora 0031A Fizz 1011P Galio 3203P Gangplank 0021A Garen 0221A Gnar 2213A
+Gragas 2202P Graves 0100A Gwen 0030P Hecarim 3202A Heimerdinger 0011P Hwei 1002P Illaoi 0131A Irelia 1032A
+Ivern 0002P Janna 0002P JarvanIV 3202A Jax 1132M Jayce 0011A Jhin 0001A Jinx 0001A Kaisa 1000M
+Kalista 1001A Karma 0001P Karthus 0000P Kassadin 1021P Katarina 1000P Kayle 0021M Kayn 1101A Kennen 3013P
+Khazix 0000A Kindred 0001A Kled 3211A KogMaw 0001M KSante 2313A Leblanc 0011P LeeSin 2102A Leona 3303P
+Lillia 2002P Lissandra 3103P Lucian 0000A Lulu 0002P Lux 0002P Malphite 3303P Malzahar 1002P Maokai 3303P
+MasterYi 0020A Mel 0001P Milio 0001P MissFortune 0001A MonkeyKing 3212A Mordekaiser 0121P Morgana 1003P Naafiri 1010A
+Nami 1002P Nasus 0231A Nautilus 3303P Neeko 3003P Nidalee 0000P Nilah 1001A Nocturne 2111A Nunu 2302P
+Olaf 1210A Orianna 2003P Ornn 3303M Pantheon 2112A Poppy 2313A Pyke 2002A Qiyana 2012A Quinn 0031A
+Rakan 3103P Rammus 3303P RekSai 2202A Rell 3303P Renata 0002P Renekton 1111A Rengar 1001A Riven 1022A
+Rumble 2102P Ryze 0011P Samira 1001A Sejuani 3303P Senna 0001A Seraphine 2003P Sett 2212A Shaco 0011M
+Shen 2322M Shyvana 1201M Singed 1212P Sion 3313A Sivir 0010A Skarner 3303A Smolder 0000M Sona 1002P
+Soraka 0001P Swain 2202P Sylas 1111P Syndra 0002P TahmKench 1312P Taliyah 1002P Talon 0020A Taric 1303P
+Teemo 0021P Thresh 2103P Tristana 0010A Trundle 1221A Tryndamere 0030A TwistedFate 1011M Twitch 0000A Udyr 1221M
+Urgot 0212A Varus 2002M Vayne 0031A Veigar 1003P Velkoz 0001P Vex 2002P Vi 3202A Viego 1100A
+Viktor 0001P Vladimir 1110P Volibear 2212M Warwick 2212M Xayah 0001A Xerath 0001P XinZhao 2202A Yasuo 2022A
+Yone 2023M Yorick 0031A Yuumi 0001P Zac 3303P Zed 0020A Zeri 0000A Ziggs 0010P Zilean 0002P Zoe 0001P Zyra 1002P`;
+const PROFILE = {};
+for (const tok of PROFILE_RAW.trim().split(/\s+/).reduce((a, x, i, arr) => (i % 2 ? a : a.concat([[x, arr[i + 1]]])), [])) {
+  const [id, v] = tok;
+  PROFILE[id] = { e: +v[0], f: +v[1], s: +v[2], c: +v[3], d: v[4] };
+}
+// 탱커 처리 특화 탑 챔피언
+const SHRED = new Set(["Fiora", "Gwen", "Vayne", "Mordekaiser"]);
