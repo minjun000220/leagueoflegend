@@ -51,6 +51,26 @@ img{display:block}
 #gSkill{position:absolute;right:16px;bottom:16px;width:74px;height:74px;border-radius:50%;border:2px solid var(--gold);background:radial-gradient(circle,rgba(28,36,48,.95),rgba(15,20,27,.95));color:var(--gold2);font-weight:800;font-size:13px;cursor:pointer;display:grid;place-items:center;align-content:center;gap:0;line-height:1.2}
 #gSkill small{font-size:10.5px;color:var(--muted);font-weight:600}
 #gSkill.cd{border-color:var(--line2);color:var(--dim);background:conic-gradient(rgba(0,0,0,.55) var(--p),rgba(28,36,48,.95) 0)}
+.gsubmit{font-size:13px;color:var(--muted);margin:-4px 0 12px;min-height:18px}
+.gsubmit .ok{color:var(--good)} .gsubmit .err{color:var(--bad)} .gsubmit .linkbtn{color:var(--gold2);font-size:13px}
+.rankboard{margin:20px auto 0;padding:18px;max-width:760px}
+.rank-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.rank-head h3{margin:0;font-size:18px}
+.rank-tools{display:flex;gap:6px}
+.rank-tools select{padding:6px 10px;border-radius:999px;border:1px solid var(--line2);background:var(--s2);color:var(--text);font:inherit;font-size:12.5px}
+.rme{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted);padding:10px 12px;border-radius:10px;background:rgba(200,170,110,.08);border:1px solid rgba(200,170,110,.25);margin-bottom:10px}
+.rme b{color:var(--gold2)} .rme .linkbtn{color:var(--gold);padding:0 0 0 4px}
+#rMe>.linkbtn{color:var(--gold2);margin-bottom:10px;font-size:13px}
+.rlist{display:flex;flex-direction:column;gap:4px}
+.rrow{display:grid;grid-template-columns:34px 36px 1fr auto;gap:12px;align-items:center;padding:8px 12px;border-radius:10px;background:var(--s2);border:1px solid transparent}
+.rrow .av{width:36px;height:36px;border-radius:8px;font-size:14px}
+.rk{font-weight:800;color:var(--dim);text-align:center;font-size:15px}
+.rrow.m1 .rk{color:#ffd36b} .rrow.m2 .rk{color:#cfd6e2} .rrow.m3 .rk{color:#d19a66}
+.rrow.m1{background:linear-gradient(90deg,rgba(255,211,107,.12),var(--s2) 70%)}
+.rrow.mine{border-color:rgba(200,170,110,.55)}
+.rn{min-width:0} .rn b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rn small,.rs small{color:var(--muted);font-size:12px}
+.rs{text-align:right} .rs b{display:block;font-size:16px}
 @media(max-width:560px){#gSkill{width:60px;height:60px;right:10px;bottom:10px}}
 
 [hidden]{display:none!important}
@@ -315,6 +335,15 @@ footer{max-width:1180px;margin:0 auto;padding:8px 16px 32px;color:var(--dim);fon
       </div></div>
     </div>
     <div class="ghelp"><span><kbd>WASD</kbd> / <kbd>방향키</kbd> 이동</span><span>공격은 가까운 적에게 자동</span><span><kbd>Space</kbd> 스킬</span><span><kbd>P</kbd> 일시정지</span><span>모바일: 화면 드래그로 이동</span></div>
+
+    <div class="panel rankboard">
+      <div class="rank-head">
+        <h3>🏆 랭킹</h3>
+        <div class="rank-tools"><select id="rFilter" aria-label="챔피언별 랭킹"></select><button class="chip" id="rRefresh">새로고침</button></div>
+      </div>
+      <div id="rMe"></div>
+      <div id="rBody"></div>
+    </div>
   </section>
 </main>
 

@@ -72,10 +72,24 @@
     $("#gover").innerHTML = `<div class="gcard">
       <div class="eyebrow">Game Over</div><h3>${CHAMPS[champ].ko} 쓰러짐</h3>
       <div class="gstats"><div><b>${G.kills}</b><small>처치</small></div><div><b>${m}:${String(s).padStart(2, "0")}</b><small>생존 시간</small></div><div><b>Lv.${G.p.lvl}</b><small>레벨</small></div><div><b>${best}</b><small>최고 기록</small></div></div>
+      <div class="gsubmit" id="gSubmit"></div>
       <button class="pbtn" id="gRetry">다시 하기</button><button class="linkbtn" id="gBack" style="margin-top:10px">챔피언 바꾸기</button></div>`;
     $("#gover").hidden = false;
     $("#gRetry").onclick = start;
     $("#gBack").onclick = showStart;
+    submit({ kills: G.kills, time: Math.round(G.t), lvl: G.p.lvl, champ });
+  }
+  async function submit(r){
+    const box = $("#gSubmit"), c = window.cloud;
+    if (!c) { box.innerHTML = ""; return; }
+    if (!c.user) { box.innerHTML = `<button class="linkbtn" id="gLoginRank">🏆 로그인하면 랭킹에 기록돼요</button>`; $("#gLoginRank").onclick = () => document.getElementById("loginBtn")?.click(); return; }
+    if (r.kills <= 0) { box.textContent = ""; return; }
+    box.textContent = "랭킹 등록 중…";
+    try {
+      const res = await c.submitScore(r);
+      box.innerHTML = res.saved ? `<span class="ok">🏆 새 최고 기록! 랭킹에 등록했어요</span>` : `<span>내 최고 기록 ${res.best.kills}마리를 넘지 못했어요</span>`;
+      window.Rank.refresh();
+    } catch (e) { console.error(e); box.innerHTML = `<span class="err">랭킹 등록 실패 — Firestore 규칙을 확인하세요</span>`; }
   }
   function showStart(){
     $("#gover").innerHTML = startHTML; $("#gover").hidden = false; bindStart();
@@ -377,6 +391,53 @@
     if (!G.paused) update(dt);
     if (!G.over) { draw(); raf = requestAnimationFrame(loop); } else draw();
   }
+
+  /* ---------- 랭킹 ---------- */
+  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  const rf = $("#rFilter");
+  rf.innerHTML = `<option value="">전체 챔피언</option>` + ids.map(id => `<option value="${id}">${CHAMPS[id].ko}</option>`).join("");
+  let rows = [], loading = false;
+  async function refresh(){
+    const c = window.cloud, body = $("#rBody"), me = $("#rMe");
+    if (!c) { body.innerHTML = `<div class="empty">랭킹은 로그인(Firebase) 설정이 끝나면 열려요.<br>지금은 이 기기의 최고 기록만 저장돼요: <b>${store.get("gameBest", 0)}마리</b></div>`; me.innerHTML = ""; return; }
+    if (loading) return; loading = true;
+    body.innerHTML = `<div class="empty">불러오는 중…</div>`;
+    try { rows = (await c.topScores()).filter(r => r.kills > 0).sort((a, b) => b.kills - a.kills || a.time - b.time); render(); }
+    catch (e) { console.error(e); body.innerHTML = `<div class="empty">랭킹을 불러오지 못했어요. Firestore 규칙을 확인하세요.</div>`; }
+    finally { loading = false; }
+    renderMe();
+  }
+  function render(){
+    const f = rf.value, uid = window.cloud?.user?.uid;
+    const list = rows.filter(r => !f || r.champ === f).slice(0, 30);
+    $("#rBody").innerHTML = list.length ? `<div class="rlist">${list.map((r, i) => `
+      <div class="rrow ${r.uid === uid ? "mine" : ""} ${i < 3 ? "m" + (i + 1) : ""}">
+        <span class="rk">${i + 1}</span>
+        ${CHAMPS[r.champ] ? av(r.champ) : '<div class="av ph">?</div>'}
+        <div class="rn"><b>${esc(r.name)}</b><small>${esc(CHAMPS[r.champ]?.ko || "")} · Lv.${+r.lvl || 1}</small></div>
+        <div class="rs"><b>${+r.kills}</b><small>${fmt(+r.time || 0)}</small></div>
+      </div>`).join("")}</div>` : `<div class="empty">${f ? "이 챔피언의 기록이 아직 없어요" : "아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!"}</div>`;
+  }
+  async function renderMe(){
+    const c = window.cloud, me = $("#rMe");
+    if (!c || !c.user) { me.innerHTML = c ? `<button class="linkbtn" id="rLogin">로그인하고 랭킹 참가하기 →</button>` : ""; const b = $("#rLogin"); if (b) b.onclick = () => document.getElementById("loginBtn")?.click(); return; }
+    const mine = await c.myScore().catch(() => null), name = mine?.name || c.defaultNick();
+    const pos = rows.findIndex(r => r.uid === c.user.uid);
+    me.innerHTML = `<div class="rme"><span>내 닉네임 <b>${esc(name)}</b> <button class="linkbtn" id="rEdit">변경</button></span>
+      <span>${mine && mine.kills ? `최고 ${mine.kills}마리 · ${pos >= 0 ? pos + 1 + "위" : "순위권 밖"}` : "아직 기록 없음"}</span></div>`;
+    $("#rEdit").onclick = async () => {
+      const n = (prompt("랭킹에 표시될 닉네임 (2~16자)", name) || "").trim();
+      if (!n || n === name) return;
+      if (n.length < 2 || n.length > 16) return alert("닉네임은 2~16자로 입력해 주세요.");
+      try { await c.setNickname(n); refresh(); } catch (e) { alert("닉네임 변경에 실패했어요."); }
+    };
+  }
+  rf.onchange = render;
+  $("#rRefresh").onclick = refresh;
+  document.querySelector('[data-view="game"]').addEventListener("click", () => refresh());
+  window.Rank = { refresh };
+  refresh();
 
   // 대기 화면 배경
   ctx.fillStyle = "#18241d"; ctx.fillRect(0, 0, W, H);

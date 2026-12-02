@@ -58,7 +58,32 @@ async function init(){
   let user = null, timer = null, pending = {};
 
   // 계정 데이터 저장 (변경 후 0.8초 모아서 저장)
+  const defaultNick = () => "소환사#" + user.uid.slice(-4).toUpperCase();
+  const scoreRef = () => F.doc(db, "scores", user.uid);
   window.cloud = {
+    get user(){ return user; },
+    // 랭킹 상위 100개 (처치 수 내림차순)
+    async topScores(){
+      const snap = await F.getDocs(F.query(F.collection(db, "scores"), F.orderBy("kills", "desc"), F.limit(100)));
+      return snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+    },
+    async myScore(){
+      if (!user) return null;
+      const s = await F.getDoc(scoreRef()); return s.exists() ? s.data() : null;
+    },
+    // 최고 기록일 때만 저장
+    async submitScore(r){
+      if (!user) return { saved: false };
+      const cur = (await F.getDoc(scoreRef())).data();
+      if (cur && (cur.kills > r.kills || (cur.kills === r.kills && cur.time <= r.time))) return { saved: false, best: cur };
+      await F.setDoc(scoreRef(), { name: cur?.name || defaultNick(), kills: r.kills, time: r.time, lvl: r.lvl, champ: r.champ, at: F.serverTimestamp() });
+      return { saved: true };
+    },
+    async setNickname(name){
+      const cur = (await F.getDoc(scoreRef())).data();
+      await F.setDoc(scoreRef(), cur ? { ...cur, name, at: F.serverTimestamp() } : { name, kills: 0, time: 0, lvl: 1, champ: "", at: F.serverTimestamp() });
+    },
+    defaultNick: () => user ? defaultNick() : "",
     save(patch){
       if (!user) return;
       Object.assign(pending, patch);
@@ -105,6 +130,7 @@ async function init(){
 
   A.onAuthStateChanged(auth, async u => {
     user = u; renderUser(u);
+    window.Rank?.refresh();
     if (!u) return;
     // 계정에 저장된 데이터가 있으면 불러오고, 없으면 지금 기기의 데이터를 올림
     try {

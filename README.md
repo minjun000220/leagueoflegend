@@ -30,6 +30,14 @@
        match /users/{uid} {
          allow read, write: if request.auth != null && request.auth.uid == uid;
        }
+       // 미니게임 랭킹: 누구나 읽기, 본인 기록만 쓰기
+       match /scores/{uid} {
+         allow read: if true;
+         allow write: if request.auth != null && request.auth.uid == uid
+           && request.resource.data.kills is int && request.resource.data.kills >= 0 && request.resource.data.kills < 5000
+           && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 16
+           && request.resource.data.champ is string && request.resource.data.champ.size() <= 20;
+       }
      }
    }
    ```
