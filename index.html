@@ -33,6 +33,25 @@ img{display:block}
 .tab.on{background:var(--gold2);color:#111}
 @media(max-width:520px){.brand small{display:none}.tab{padding:7px 12px}}
 @media(max-width:420px){.brand{font-size:0;gap:0}.nav-in{gap:8px}}
+@media(max-width:560px){.tab{padding:6px 10px;font-size:13px}}
+
+/* game */
+.gwrap{width:min(100%, calc((100vh - 250px) * 1.6));min-width:min(100%,320px);margin:0 auto;position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:#18241d}
+#gcv{display:block;width:100%;aspect-ratio:16/10;touch-action:none;outline:none}
+#gover{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,11,16,.72);backdrop-filter:blur(3px);padding:16px}
+.gcard{width:min(380px,100%);text-align:center;background:var(--s1);border:1px solid var(--line2);border-radius:14px;padding:22px}
+.gcard h3{margin:6px 0 14px;font-size:22px;letter-spacing:-.4px}
+.gcard select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--s2);color:var(--text);font:inherit;font-size:14.5px}
+#gInfo{font-size:13px;color:var(--muted);margin:12px 0 14px;line-height:1.6}
+#gInfo b{color:var(--gold2)} #gInfo span{color:var(--dim)}
+.gstats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:16px}
+.gstats b{display:block;font-size:20px} .gstats small{color:var(--muted);font-size:11.5px}
+.ghelp{justify-content:center;display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12.5px;margin-top:10px}
+.ghelp kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;border:1px solid var(--line2);background:var(--s2);color:var(--text)}
+#gSkill{position:absolute;right:16px;bottom:16px;width:74px;height:74px;border-radius:50%;border:2px solid var(--gold);background:radial-gradient(circle,rgba(28,36,48,.95),rgba(15,20,27,.95));color:var(--gold2);font-weight:800;font-size:13px;cursor:pointer;display:grid;place-items:center;align-content:center;gap:0;line-height:1.2}
+#gSkill small{font-size:10.5px;color:var(--muted);font-weight:600}
+#gSkill.cd{border-color:var(--line2);color:var(--dim);background:conic-gradient(rgba(0,0,0,.55) var(--p),rgba(28,36,48,.95) 0)}
+@media(max-width:560px){#gSkill{width:60px;height:60px;right:10px;bottom:10px}}
 
 [hidden]{display:none!important}
 /* auth */
@@ -242,6 +261,7 @@ footer{max-width:1180px;margin:0 auto;padding:8px 16px 32px;color:var(--dim);fon
   <div class="tabs">
     <button class="tab on" data-view="matchup">상성표</button>
     <button class="tab" data-view="draft">밴픽 추천</button>
+    <button class="tab" data-view="game">미니게임</button>
   </div>
   <div id="authbox"><button class="btn-login" id="loginBtn">로그인</button></div>
 </div></nav>
@@ -274,6 +294,27 @@ footer{max-width:1180px;margin:0 auto;padding:8px 16px 32px;color:var(--dim);fon
       <div class="panel team red"><h3><span>● 상대 팀</span><button class="linkbtn" data-clear="enemy">초기화</button></h3><div id="enemy"></div></div>
     </div>
     <div class="panel result" id="result"></div>
+  </section>
+
+  <!-- 미니게임 -->
+  <section class="view" id="v-game">
+    <div class="intro">
+      <div class="eyebrow">Mini Game</div>
+      <h2>챔피언으로 몬스터 사냥</h2>
+      <p>챔피언을 골라 맵을 돌아다니며 몰려오는 몬스터를 처치하세요. 공격은 자동, 스킬은 직접! 90초마다 보스가 나타납니다.</p>
+    </div>
+    <div class="gwrap">
+      <canvas id="gcv" tabindex="0" aria-label="미니게임 화면"></canvas>
+      <button id="gSkill" aria-label="스킬 사용">스킬<small>Space</small></button>
+      <div id="gover"><div class="gcard">
+        <div class="eyebrow">Choose Champion</div><h3>누구로 플레이할까요?</h3>
+        <select id="gChamp" aria-label="챔피언 선택"></select>
+        <div id="gInfo"></div>
+        <button class="pbtn" id="gStart">게임 시작</button>
+        <div class="note" style="margin-top:10px">최고 기록: <b id="gBest">0</b>마리 처치</div>
+      </div></div>
+    </div>
+    <div class="ghelp"><span><kbd>WASD</kbd> / <kbd>방향키</kbd> 이동</span><span>공격은 가까운 적에게 자동</span><span><kbd>Space</kbd> 스킬</span><span><kbd>P</kbd> 일시정지</span><span>모바일: 화면 드래그로 이동</span></div>
   </section>
 </main>
 
@@ -646,6 +687,7 @@ renderAll();
   } catch (e) { /* 오프라인이면 탑 챔피언 목록만 사용 */ }
 })();
 </script>
+<script src="game.js"></script>
 <script type="module" src="auth.js"></script>
 </body>
 </html>
