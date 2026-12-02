@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>탑 라인 상성표</title>
+<meta name="description" content="리그 오브 레전드 탑 라인 챔피언 상성 정리">
+<style>
+:root{--bg:#0e1116;--panel:#171b22;--panel2:#1f242d;--line:#2b313c;--text:#e8eaee;--muted:#9aa3b2;--gold:#c8aa6e;--good:#3fb27f;--bad:#e05d5d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.5}
+header{padding:28px 16px 8px;max-width:1100px;margin:0 auto}
+h1{margin:0;font-size:28px;color:var(--gold);letter-spacing:-.5px}
+header p{margin:6px 0 0;color:var(--muted);font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+input{flex:1 1 220px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:15px}
+.chip{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;font-size:14px}
+.chip.on{background:var(--gold);color:#111;border-color:var(--gold);font-weight:600}
+.layout{display:grid;grid-template-columns:1fr 1.1fr;gap:16px;align-items:start}
+@media(max-width:800px){.layout{grid-template-columns:1fr}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;cursor:pointer;transition:.12s}
+.card:hover{border-color:var(--gold)}
+.card.sel{border-color:var(--gold);background:var(--panel2);box-shadow:0 0 0 1px var(--gold) inset}
+.card img,.ph{width:52px;height:52px;border-radius:8px;display:block;margin:0 auto 4px;background:var(--panel2)}
+.ph{display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--gold)}
+.card span{font-size:12.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;position:sticky;top:12px}
+.dhead{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.dhead img,.dhead .ph{width:72px;height:72px;margin:0}
+.dhead h2{margin:0;font-size:22px}
+.tag{display:inline-block;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 8px;margin-top:4px}
+h3{font-size:15px;margin:16px 0 8px;display:flex;align-items:center;gap:6px}
+h3.bad{color:var(--bad)} h3.good{color:var(--good)}
+.mu{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:8px;background:var(--panel2);margin-bottom:6px;cursor:pointer;border-left:3px solid transparent}
+.mu.bad{border-left-color:var(--bad)} .mu.good{border-left-color:var(--good)}
+.mu img,.mu .ph{width:40px;height:40px;margin:0;flex:none}
+.mu b{display:block;font-size:14px}
+.mu small{color:var(--muted);font-size:13px}
+.empty{color:var(--muted);font-size:14px;padding:8px 0}
+footer{max-width:1100px;margin:0 auto;padding:16px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚔️ 탑 라인 상성표</h1>
+  <p>챔피언을 선택하면 상대하기 어려운 챔피언과 쉬운 챔피언을 이유와 함께 보여줍니다.</p>
+</header>
+<main>
+  <div class="controls">
+    <input id="q" placeholder="챔피언 검색 (예: 다리우스, Darius)" autocomplete="off">
+    <div id="types" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+  </div>
+  <div class="layout">
+    <div class="grid" id="grid"></div>
+    <div class="detail" id="detail"></div>
+  </div>
+</main>
+<footer>상성은 일반적인 라인전 경향을 정리한 것으로, 패치·룬·아이템·숙련도에 따라 달라질 수 있습니다. 이미지: Riot Data Dragon. 이 사이트는 Riot Games와 무관합니다.</footer>
+<script src="data.js"></script>
+<script>
+const VER = "14.24.1";
+const img = id => `https://ddragon.leagueoflegends.com/cdn/${VER}/img/champion/${id}.png`;
+const icon = (id, cls="") => `<img src="${img(id)}" alt="${CHAMPS[id].ko}" loading="lazy" onerror="this.outerHTML='<div class=&quot;ph ${cls}&quot;>${CHAMPS[id].ko[0]}</div>'">`;
+
+// 역방향(강한 상대) 계산
+const STRONG = {};
+for (const id in CHAMPS) STRONG[id] = [];
+for (const [id, c] of Object.entries(CHAMPS))
+  for (const [cid, why] of c.counters) if (STRONG[cid]) STRONG[cid].push([id, why]);
+
+const TYPES = ["전체", ...new Set(Object.values(CHAMPS).map(c => c.type))];
+let type = "전체", sel = location.hash.slice(1) in CHAMPS ? location.hash.slice(1) : "Darius";
+
+const ids = Object.keys(CHAMPS).sort((a,b) => CHAMPS[a].ko.localeCompare(CHAMPS[b].ko, "ko"));
+
+function renderTypes(){
+  document.getElementById("types").innerHTML = TYPES.map(t =>
+    `<button class="chip ${t===type?"on":""}" data-t="${t}">${t}</button>`).join("");
+}
+function renderGrid(){
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const list = ids.filter(id => (type==="전체"||CHAMPS[id].type===type) &&
+    (!q || CHAMPS[id].ko.includes(q) || id.toLowerCase().includes(q)));
+  document.getElementById("grid").innerHTML = list.length ? list.map(id =>
+    `<div class="card ${id===sel?"sel":""}" data-id="${id}">${icon(id)}<span>${CHAMPS[id].ko}</span></div>`).join("")
+    : `<p class="empty">검색 결과가 없습니다.</p>`;
+}
+function muList(arr, kind){
+  if (!arr.length) return `<p class="empty">등록된 상성 정보가 없습니다.</p>`;
+  return arr.map(([id, why]) => `<div class="mu ${kind}" data-id="${id}">${icon(id)}<div><b>${CHAMPS[id].ko}</b><small>${why}</small></div></div>`).join("");
+}
+function renderDetail(){
+  const c = CHAMPS[sel];
+  document.getElementById("detail").innerHTML = `
+    <div class="dhead">${icon(sel)}<div><h2>${c.ko}</h2><span class="tag">${c.type}</span></div></div>
+    <h3 class="bad">▼ 상대하기 어려운 챔피언 (카운터)</h3>${muList(c.counters,"bad")}
+    <h3 class="good">▲ 상대하기 쉬운 챔피언</h3>${muList(STRONG[sel],"good")}`;
+}
+function select(id){ sel = id; history.replaceState(null,"","#"+id); renderGrid(); renderDetail();
+  if (innerWidth <= 800) document.getElementById("detail").scrollIntoView({behavior:"smooth"}); }
+
+document.getElementById("types").onclick = e => { const t=e.target.dataset.t; if(t){type=t;renderTypes();renderGrid();} };
+document.getElementById("q").oninput = renderGrid;
+document.body.addEventListener("click", e => { const el=e.target.closest("[data-id]"); if(el) select(el.dataset.id); });
+
+renderTypes(); renderGrid(); renderDetail();
+</script>
+</body>
+</html>
